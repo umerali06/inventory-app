@@ -130,6 +130,10 @@ export function validateStockForDeduction(item: Pick<BatchItem, 'quantity' | 'cu
   return messages
 }
 
+export function validateDeduction(item: Pick<BatchItem, 'quantity' | 'currentStock' | 'title'>) {
+  return validateStockForDeduction(item)
+}
+
 function buildBatchItem(
   product: Product,
   quantity: number,
@@ -260,6 +264,10 @@ export async function submitInventoryBatch(batch: InventoryBatch): Promise<Submi
   }
 }
 
+export async function submitBatchInventoryUpdate(batch: InventoryBatch) {
+  return submitInventoryBatch(batch)
+}
+
 export async function updateInventoryAdjustment(request: AdjustmentRequest) {
   await wait(760)
 
@@ -269,4 +277,13 @@ export async function updateInventoryAdjustment(request: AdjustmentRequest) {
     productTitle: request.title,
     newStock: request.newStock,
   }
+}
+
+export async function submitStockAdjustment(request: AdjustmentRequest) {
+  return updateInventoryAdjustment(request)
+}
+
+export async function fetchInventoryCatalog() {
+  await wait(240)
+  return mockProducts
 }

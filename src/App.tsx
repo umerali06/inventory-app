@@ -1,159 +1,70 @@
-import { AdjustmentPanel } from './features/inventory/components/AdjustmentPanel'
-import { BatchList } from './features/inventory/components/BatchList'
-import { ConfirmationModal } from './features/inventory/components/ConfirmationModal'
-import { ModeSwitch } from './features/inventory/components/ModeSwitch'
-import { QuickInputCard } from './features/inventory/components/QuickInputCard'
-import { StatusBanner } from './features/inventory/components/StatusBanner'
-import { SummaryBar } from './features/inventory/components/SummaryBar'
-import { ToastRegion } from './features/inventory/components/ToastRegion'
-import { useInventoryWorkflow } from './features/inventory/hooks/useInventoryWorkflow'
+import { useState } from 'react'
+import { AuthFlow } from './features/app/components/AuthFlow'
+import { Sidebar } from './features/app/components/Sidebar'
+import { TopBar } from './features/app/components/TopBar'
+import { ActivityLogsPage } from './features/app/pages/ActivityLogsPage'
+import { DashboardPage } from './features/app/pages/DashboardPage'
+import { InventoryWorkspacePage } from './features/app/pages/InventoryWorkspacePage'
+import { ReportsPage } from './features/app/pages/ReportsPage'
+import { SearchPage } from './features/app/pages/SearchPage'
+import { SettingsPage } from './features/app/pages/SettingsPage'
+import type { AppPage, AppUser } from './types/app'
 
 function App() {
-  const workflow = useInventoryWorkflow()
+  const [user, setUser] = useState<AppUser | null>(null)
+  const [activePage, setActivePage] = useState<AppPage>('dashboard')
+  const [inventoryPrefillCode, setInventoryPrefillCode] = useState('')
+  const [sidebarOpen, setSidebarOpen] = useState(false)
+
+  function handleOpenQuickUpdate(code?: string) {
+    setActivePage('inventory')
+    setInventoryPrefillCode(code ?? '')
+    setSidebarOpen(false)
+  }
+
+  if (!user) {
+    return <AuthFlow onAuthenticated={setUser} />
+  }
 
   return (
     <div className="app-shell">
       <div className="app-bg app-bg-left" />
       <div className="app-bg app-bg-right" />
-
-      <ToastRegion toasts={workflow.toasts} onDismiss={workflow.dismissToast} />
-
-      <main className="page">
-        <section className="masthead card">
-          <div className="masthead-copy">
-            <p className="eyebrow">Shopline Inventory Automation</p>
-            <div className="masthead-title-row">
-              <h1>Inventory Update</h1>
-              <span className="hero-mode">{workflow.mode}</span>
-            </div>
-            <p className="lead">
-              Batch scanning and stock movement for warehouse to storefront operations.
-            </p>
-
-            <div className="hero-inline-metrics">
-              <div className="metric-chip compact">
-                <span className="metric-label">Default</span>
-                <strong>Deduction</strong>
-              </div>
-              <div className="metric-chip compact">
-                <span className="metric-label">Live batch</span>
-                <strong>{workflow.summary.totalUnits} units</strong>
-              </div>
-              <div className="metric-chip compact">
-                <span className="metric-label">Lines</span>
-                <strong>{workflow.summary.uniqueItems}</strong>
-              </div>
-            </div>
-          </div>
-
-          <div className="masthead-side">
-            <div className="route-hero">
-              <div className="route-hero-top">
-                <span className="metric-label">Current route</span>
-              </div>
-              <div className="route-hero-path">
-                <strong>{workflow.sourceLocation.code}</strong>
-                <span className="route-pill-arrow">to</span>
-                <strong>{workflow.destinationLocation.code}</strong>
-              </div>
-              <div className="route-hero-meta">
-                <span>{workflow.sourceLocation.name}</span>
-                <span>{workflow.destinationLocation.name}</span>
-              </div>
-              <p className="hero-note">
-                Optimized for fast warehouse deduction and storefront replenishment.
-              </p>
-            </div>
-          </div>
-        </section>
-
-        <section className="workspace">
-          <div className="workspace-main">
-            <div className="card section-card">
-              <div className="section-heading">
-                <div>
-                  <p className="section-kicker">Batch workflow</p>
-                  <h2>Fast scan-first stock movement</h2>
-                </div>
-                <ModeSwitch mode={workflow.mode} onChange={workflow.setMode} />
-              </div>
-
-              <QuickInputCard
-                quantity={workflow.draftQuantity}
-                code={workflow.draftCode}
-                keepScanning={workflow.keepScanning}
-                isSearching={workflow.isSearching}
-                mode={workflow.mode}
-                sourceLocationId={workflow.sourceLocation.id}
-                destinationLocationId={workflow.destinationLocation.id}
-                onCodeChange={workflow.setDraftCode}
-                onQuantityChange={workflow.setDraftQuantity}
-                onKeepScanningChange={workflow.setKeepScanning}
-                onSourceChange={workflow.setSourceLocationId}
-                onDestinationChange={workflow.setDestinationLocationId}
-                onSubmit={workflow.addDraftToBatch}
-              />
-
-              {workflow.banner ? <StatusBanner banner={workflow.banner} /> : null}
-
-              <BatchList
-                items={workflow.batchItems}
-                recentlyUpdatedId={workflow.recentlyUpdatedId}
-                mode={workflow.mode}
-                onIncrement={workflow.incrementItem}
-                onDecrement={workflow.decrementItem}
-                onRemove={workflow.removeItem}
-                onQuantityChange={workflow.updateItemQuantity}
-              />
-            </div>
-
-            <AdjustmentPanel />
-
-            {workflow.lastSubmission ? (
-              <section className="card success-card">
-                <p className="section-kicker">Latest batch</p>
-                <h2>Batch submitted successfully</h2>
-                <div className="success-grid">
-                  <div>
-                    <span className="metric-label">Reference</span>
-                    <strong>{workflow.lastSubmission.reference}</strong>
-                  </div>
-                  <div>
-                    <span className="metric-label">Processed</span>
-                    <strong>{workflow.lastSubmission.processedAt}</strong>
-                  </div>
-                  <div>
-                    <span className="metric-label">Units moved</span>
-                    <strong>{workflow.lastSubmission.totalUnits}</strong>
-                  </div>
-                </div>
-              </section>
-            ) : null}
-          </div>
-
-          <SummaryBar
-            summary={workflow.summary}
-            sourceLocation={workflow.sourceLocation}
-            destinationLocation={workflow.destinationLocation}
-            mode={workflow.mode}
-            canSubmit={workflow.canSubmit}
-            invalidCount={workflow.invalidCount}
-            isSubmitting={workflow.isSubmitting}
-            onConfirm={workflow.openConfirmModal}
-          />
-        </section>
-      </main>
-
-      <ConfirmationModal
-        isOpen={workflow.isConfirmOpen}
-        mode={workflow.mode}
-        items={workflow.batchItems}
-        summary={workflow.summary}
-        invalidCount={workflow.invalidCount}
-        isSubmitting={workflow.isSubmitting}
-        onClose={workflow.closeConfirmModal}
-        onConfirm={workflow.submitBatch}
+      <button
+        type="button"
+        className={`sidebar-overlay ${sidebarOpen ? 'visible' : ''}`}
+        aria-label="Close navigation"
+        onClick={() => setSidebarOpen(false)}
       />
+
+      <main className="app-layout">
+        <Sidebar
+          activePage={activePage}
+          onNavigate={(page) => {
+            setActivePage(page)
+            setSidebarOpen(false)
+          }}
+          isOpen={sidebarOpen}
+          onClose={() => setSidebarOpen(false)}
+        />
+
+        <div className="app-main">
+          <TopBar
+            activePage={activePage}
+            user={user}
+            onQuickUpdate={() => handleOpenQuickUpdate()}
+            onLogout={() => setUser(null)}
+            onToggleSidebar={() => setSidebarOpen((current) => !current)}
+          />
+
+          {activePage === 'dashboard' ? <DashboardPage onNavigate={setActivePage} /> : null}
+          {activePage === 'inventory' ? <InventoryWorkspacePage prefillCode={inventoryPrefillCode} /> : null}
+          {activePage === 'search' ? <SearchPage onOpenQuickUpdate={handleOpenQuickUpdate} /> : null}
+          {activePage === 'activity' ? <ActivityLogsPage /> : null}
+          {activePage === 'reports' ? <ReportsPage /> : null}
+          {activePage === 'settings' ? <SettingsPage /> : null}
+        </div>
+      </main>
     </div>
   )
 }
